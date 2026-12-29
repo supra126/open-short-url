@@ -8,6 +8,7 @@
 #   docker run -p 3200:3200 \
 #     -e API_URL=http://backend:4101 \
 #     -e API_KEY=your-api-key \
+#     -e MCP_AUTH_TOKEN=your-random-token \
 #     open-short-url-mcp
 # ============================================================
 

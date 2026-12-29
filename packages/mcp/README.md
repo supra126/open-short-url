@@ -118,10 +118,27 @@ npx @open-short-url/mcp
 docker run -p 3200:3200 \
   -e API_URL=http://your-backend:4101 \
   -e API_KEY=ak_your_api_key_here \
+  -e MCP_AUTH_TOKEN=your_random_token \
   ghcr.io/supra126/open-short-url-mcp:latest
 ```
 
 The server will be available at `http://localhost:3200/mcp`.
+
+HTTP mode requires `MCP_AUTH_TOKEN` (generate one with `openssl rand -hex 32`). Clients must send it as a bearer token:
+
+```json
+{
+  "mcpServers": {
+    "open-short-url": {
+      "type": "http",
+      "url": "http://localhost:3200/mcp",
+      "headers": { "Authorization": "Bearer your_random_token" }
+    }
+  }
+}
+```
+
+Anyone with this token can use every tool with the permissions of your `API_KEY`. Use HTTPS when clients connect over a network.
 
 #### Health Check
 
@@ -134,10 +151,10 @@ curl http://localhost:3200/health
 Add the `mcp` profile to your existing Open Short URL deployment:
 
 ```bash
-docker compose --profile mcp up -d
+docker compose --env-file .env.docker --profile mcp up -d
 ```
 
-Set `MCP_API_KEY` in your `.env.docker` file. See the main project's `docker-compose.yml` for full configuration.
+Set `MCP_API_KEY` and `MCP_AUTH_TOKEN` in your `.env.docker` file. See the main project's `docker-compose.yml` for full configuration.
 
 ### Option 4: Build from Source
 
@@ -150,20 +167,21 @@ pnpm install && pnpm build
 API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
 
 # HTTP mode
-MCP_TRANSPORT=http API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
+MCP_TRANSPORT=http MCP_AUTH_TOKEN=your_random_token API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
 ```
 
 ---
 
 ## Environment Variables
 
-| Variable        | Required | Default   | Description                        |
-| --------------- | -------- | --------- | ---------------------------------- |
-| `API_URL`       | Yes      | —         | Open Short URL backend API URL     |
-| `API_KEY`       | Yes      | —         | API key for authentication         |
-| `MCP_TRANSPORT` | No       | `stdio`   | Transport mode: `stdio` or `http`  |
-| `MCP_PORT`      | No       | `3200`    | HTTP server port (http mode only)  |
-| `MCP_HOST`      | No       | `0.0.0.0` | HTTP bind address (http mode only) |
+| Variable         | Required  | Default                               | Description                        |
+| ---------------- | --------- | ------------------------------------- | ---------------------------------- |
+| `API_URL`        | Yes       | —                                     | Open Short URL backend API URL     |
+| `API_KEY`        | Yes       | —                                     | API key for authentication         |
+| `MCP_TRANSPORT`  | No        | `stdio`                               | Transport mode: `stdio` or `http`  |
+| `MCP_PORT`       | No        | `3200`                                | HTTP server port (http mode only)  |
+| `MCP_HOST`       | No        | `127.0.0.1` (Docker image: `0.0.0.0`) | HTTP bind address (http mode only) |
+| `MCP_AUTH_TOKEN` | http mode | —                                     | Bearer token clients must send     |
 
 ---
 

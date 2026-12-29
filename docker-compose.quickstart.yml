@@ -124,6 +124,7 @@ services:
     environment:
       API_URL: http://backend:4101
       API_KEY: '${MCP_API_KEY:-}'
+      MCP_AUTH_TOKEN: '${MCP_AUTH_TOKEN:-}'
       MCP_TRANSPORT: http
       MCP_PORT: 3200
       MCP_HOST: 0.0.0.0
