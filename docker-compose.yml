@@ -63,7 +63,7 @@ services:
 
   # --- MinIO (S3-compatible storage) ---
   minio:
-    image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
