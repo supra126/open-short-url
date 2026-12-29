@@ -13,7 +13,8 @@
  *   - API_KEY (required): API key for authentication
  *   - MCP_TRANSPORT: "stdio" (default) or "http"
  *   - MCP_PORT: HTTP port (default: 3200, only for http transport)
- *   - MCP_HOST: HTTP bind address (default: 0.0.0.0, only for http transport)
+ *   - MCP_HOST: HTTP bind address (default: 127.0.0.1, only for http transport)
+ *   - MCP_AUTH_TOKEN: Bearer token clients must send (required for http transport)
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -62,7 +63,8 @@ function getConfig() {
   const apiKey = process.env.API_KEY;
   const transport = (process.env.MCP_TRANSPORT || 'stdio') as 'stdio' | 'http';
   const port = parseInt(process.env.MCP_PORT || '3200', 10);
-  const host = process.env.MCP_HOST || '0.0.0.0';
+  const host = process.env.MCP_HOST || '127.0.0.1';
+  const authToken = process.env.MCP_AUTH_TOKEN?.trim() || '';
 
   if (!apiUrl) {
     throw new Error(
@@ -76,7 +78,13 @@ function getConfig() {
     );
   }
 
-  return { apiUrl, apiKey, transport, port, host };
+  if (transport === 'http' && !authToken) {
+    throw new Error(
+      'Environment variable MCP_AUTH_TOKEN is required when MCP_TRANSPORT=http (generate one with: openssl rand -hex 32)'
+    );
+  }
+
+  return { apiUrl, apiKey, transport, port, host, authToken };
 }
 
 /**
@@ -148,7 +156,12 @@ async function startStdio(server: Server) {
 /**
  * Start with Streamable HTTP transport (for remote / containerized access)
  */
-async function startHttp(apiClient: ApiClient, host: string, port: number) {
+async function startHttp(
+  apiClient: ApiClient,
+  host: string,
+  port: number,
+  authToken: string
+) {
   // Dynamic imports to avoid bundling express when using stdio
   const { createMcpExpressApp } =
     await import('@modelcontextprotocol/sdk/server/express.js');
@@ -156,9 +169,29 @@ async function startHttp(apiClient: ApiClient, host: string, port: number) {
     await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
   const { isInitializeRequest } =
     await import('@modelcontextprotocol/sdk/types.js');
-  const { randomUUID } = await import('node:crypto');
+  const { createHash, randomUUID, timingSafeEqual } =
+    await import('node:crypto');
 
   const app = createMcpExpressApp({ host });
+
+  const sha256 = (value: string) => createHash('sha256').update(value).digest();
+  const expectedToken = sha256(authToken);
+
+  app.use('/mcp', (req, res, next) => {
+    const token = /^Bearer +(\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
+    if (!token || !timingSafeEqual(sha256(token), expectedToken)) {
+      res
+        .status(401)
+        .set('WWW-Authenticate', 'Bearer')
+        .json({
+          jsonrpc: '2.0',
+          error: { code: -32001, message: 'Unauthorized' },
+          id: null,
+        });
+      return;
+    }
+    next();
+  });
 
   // Session management for stateful connections
   const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes
@@ -279,11 +312,11 @@ async function startHttp(apiClient: ApiClient, host: string, port: number) {
  */
 async function main() {
   try {
-    const { apiUrl, apiKey, transport, port, host } = getConfig();
+    const { apiUrl, apiKey, transport, port, host, authToken } = getConfig();
     const apiClient = new ApiClient(apiUrl, apiKey);
 
     if (transport === 'http') {
-      await startHttp(apiClient, host, port);
+      await startHttp(apiClient, host, port, authToken);
     } else {
       const server = createMcpServer(apiClient);
       await startStdio(server);

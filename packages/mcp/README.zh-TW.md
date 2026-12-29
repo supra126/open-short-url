@@ -118,10 +118,27 @@ npx @open-short-url/mcp
 docker run -p 3200:3200 \
   -e API_URL=http://your-backend:4101 \
   -e API_KEY=ak_your_api_key_here \
+  -e MCP_AUTH_TOKEN=your_random_token \
   ghcr.io/supra126/open-short-url-mcp:latest
 ```
 
 服務將在 `http://localhost:3200/mcp` 啟動。
+
+HTTP 模式必須設定 `MCP_AUTH_TOKEN`（可用 `openssl rand -hex 32` 產生），客戶端需以 Bearer Token 傳送：
+
+```json
+{
+  "mcpServers": {
+    "open-short-url": {
+      "type": "http",
+      "url": "http://localhost:3200/mcp",
+      "headers": { "Authorization": "Bearer your_random_token" }
+    }
+  }
+}
+```
+
+持有此 Token 的人可以用你 `API_KEY` 的權限操作所有工具。客戶端透過網路連線時請使用 HTTPS。
 
 #### 健康檢查
 
@@ -134,10 +151,10 @@ curl http://localhost:3200/health
 在現有的 Open Short URL 部署中啟用 `mcp` profile：
 
 ```bash
-docker compose --profile mcp up -d
+docker compose --env-file .env.docker --profile mcp up -d
 ```
 
-在 `.env.docker` 中設定 `MCP_API_KEY`。完整配置請參考主專案的 `docker-compose.yml`。
+在 `.env.docker` 中設定 `MCP_API_KEY` 和 `MCP_AUTH_TOKEN`。完整配置請參考主專案的 `docker-compose.yml`。
 
 ### 方式四：從源碼建置
 
@@ -150,20 +167,21 @@ pnpm install && pnpm build
 API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
 
 # HTTP 模式
-MCP_TRANSPORT=http API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
+MCP_TRANSPORT=http MCP_AUTH_TOKEN=your_random_token API_URL=https://your-backend.com API_KEY=ak_xxx node dist/index.js
 ```
 
 ---
 
 ## 環境變數
 
-| 變數名稱        | 必填 | 預設值    | 說明                            |
-| --------------- | ---- | --------- | ------------------------------- |
-| `API_URL`       | 是   | —         | Open Short URL 後端 API 位址    |
-| `API_KEY`       | 是   | —         | 後端系統生成的 API Key          |
-| `MCP_TRANSPORT` | 否   | `stdio`   | 傳輸模式：`stdio` 或 `http`     |
-| `MCP_PORT`      | 否   | `3200`    | HTTP 伺服器埠號（僅 http 模式） |
-| `MCP_HOST`      | 否   | `0.0.0.0` | HTTP 綁定位址（僅 http 模式）   |
+| 變數名稱         | 必填          | 預設值                                   | 說明                            |
+| ---------------- | ------------- | ---------------------------------------- | ------------------------------- |
+| `API_URL`        | 是            | —                                        | Open Short URL 後端 API 位址    |
+| `API_KEY`        | 是            | —                                        | 後端系統生成的 API Key          |
+| `MCP_TRANSPORT`  | 否            | `stdio`                                  | 傳輸模式：`stdio` 或 `http`     |
+| `MCP_PORT`       | 否            | `3200`                                   | HTTP 伺服器埠號（僅 http 模式） |
+| `MCP_HOST`       | 否            | `127.0.0.1`（Docker image 為 `0.0.0.0`） | HTTP 綁定位址（僅 http 模式）   |
+| `MCP_AUTH_TOKEN` | http 模式必填 | —                                        | 客戶端必須傳送的 Bearer Token   |
 
 ---
 
