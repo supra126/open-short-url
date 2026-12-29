@@ -2,16 +2,18 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.4.x   | ✅ Active support  |
-| < 1.4   | ❌ No longer supported |
+| Version | Supported              |
+| ------- | ---------------------- |
+| 1.8.x   | ✅ Active support      |
+| < 1.8   | ❌ No longer supported |
 
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in Open Short URL, please report it responsibly. **Do not open a public issue.**
 
 ### How to Report
+
+Use [GitHub private vulnerability reporting](https://github.com/supra126/open-short-url/security/advisories/new), or send an email:
 
 1. **Email**: Send details to [supra126@gmail.com](mailto:supra126@gmail.com)
 2. **Subject**: `[SECURITY] <brief description>`

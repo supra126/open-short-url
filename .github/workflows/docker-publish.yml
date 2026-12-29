@@ -29,7 +29,13 @@ jobs:
       - run: pnpm --filter @open-short-url/mcp build
       - name: Publish to npm
         working-directory: packages/mcp
-        run: pnpm publish --no-git-checks --provenance --access public || true
+        run: |
+          package="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          if [ -n "$(npm view "$package" version 2>/dev/null)" ]; then
+            echo "::notice::$package is already published, skipping"
+            exit 0
+          fi
+          pnpm publish --no-git-checks --provenance --access public
 
   build:
     runs-on: ubuntu-latest
