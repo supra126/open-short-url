@@ -17,6 +17,9 @@
  *   - MCP_AUTH_TOKEN: Bearer token clients must send (required for http transport)
  */
 
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
@@ -335,6 +338,9 @@ async function main() {
 }
 
 // Execute main function only when run directly (not when imported as a library)
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   main();
 }
